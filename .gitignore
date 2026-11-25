@@ -1,0 +1,10 @@
+
+
+#Ignore vscode AI rules
+.github/instructions/codacy.instructions.md
+
+# Built packages, served locally by the FlyEnv site flyenv-plugins.test
+.dev-registry/
+
+# Machine-specific settings (FLYENV_SRC)
+.claude/settings.local.json

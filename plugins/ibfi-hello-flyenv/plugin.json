@@ -1,0 +1,22 @@
+{
+  "apiVersion": 1,
+  "id": "ibfi-hello-flyenv",
+  "name": "Hello FlyEnv",
+  "version": "0.1.0",
+  "description": {
+    "en": "Minimal example plugin: a page that greets you through the plugin's fork process.",
+    "de": "Minimales Beispiel-Plugin: eine Seite, die dich über den Fork-Prozess des Plugins begrüßt."
+  },
+  "author": "IXBlackfireXI",
+  "homepage": "https://github.com/IXBlackfireXI/flyenv-plugins/tree/main/plugins/ibfi-hello-flyenv",
+  "module": {
+    "typeFlag": "ibfi-hello-flyenv",
+    "moduleType": "other",
+    "label": "Hello FlyEnv",
+    "asideIndex": 100,
+    "isService": false,
+    "isTray": false,
+    "platform": ["Windows", "macOS", "Linux"]
+  },
+  "entry": { "render": "render/Module.ts", "fork": "fork/index.ts" }
+}
