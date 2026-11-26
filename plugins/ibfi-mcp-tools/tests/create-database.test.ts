@@ -8,6 +8,7 @@ import {
   FLAGS,
   PASSWORD_PATTERN,
   USER_PATTERN,
+  grantCovers,
   parseDatabaseRequest,
   type DatabaseRequest
 } from '../fork/database-input'
@@ -27,6 +28,8 @@ test('refuses system databases and input FlyEnv would put into SQL unsafely', ()
     { database: '1shop' },
     { database: 'mysql' },
     { database: 'SYS' },
+    { database: 'm____' },
+    { database: 'S__' },
     { database: 'a'.repeat(40) },
     { database: 'shop', user: 'x' },
     { database: 'shop', password: "it's" },
@@ -35,6 +38,14 @@ test('refuses system databases and input FlyEnv would put into SQL unsafely', ()
     { database: 'shop', flag: 'postgresql' }
   ])
     assert.equal((parseDatabaseRequest(input) as any).outcome, 'failed', JSON.stringify(input))
+})
+
+test('grantCovers reads _ as any one character, as MySQL does in a grant', () => {
+  assert.ok(grantCovers('shop_1', 'shopa1'))
+  assert.ok(grantCovers('shop_1', 'SHOP_1'))
+  assert.ok(!grantCovers('shop_1', 'shopa12'))
+  assert.ok(!grantCovers('shop', 'shopa'))
+  assert.equal((parseDatabaseRequest({ database: 'my_sql' }) as DatabaseRequest).database, 'my_sql')
 })
 
 test('plugin.json declares the rules the fork enforces', () => {

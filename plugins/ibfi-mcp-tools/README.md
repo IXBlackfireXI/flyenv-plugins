@@ -16,7 +16,7 @@ Creates a MySQL or MariaDB database plus a user with all privileges on it, the s
 
 | Parameter | Required | Default | Rules |
 | --- | --- | --- | --- |
-| `database` | yes |  | A letter, then 2 to 63 letters, digits or underscores. System databases are refused. |
+| `database` | yes |  | A letter, then 2 to 63 letters, digits or underscores. System databases are refused, also when `_` would match one (see limitations). |
 | `user` | no | `database` | A letter, then 2 to 31 letters, digits or underscores. |
 | `password` | no | 16 random letters and digits | 3 to 128 ASCII characters without quotes, backslash, backtick, `&` or spaces. |
 | `charset` | no | `utf8mb4` | `utf8`, `utf8mb4`, `gbk` or `big5`, as in FlyEnv's dialog. |
@@ -46,7 +46,7 @@ Errors come back as `{ "outcome": "failed", "error_code": "...", "message": "...
 
 | `error_code` | Meaning |
 | --- | --- |
-| `database_exists`, `user_exists` | Nothing was changed. FlyEnv's dialog would reuse the database or reset the user's password; the tool refuses instead. |
+| `database_exists`, `user_exists` | Nothing was changed. FlyEnv's dialog would reuse the database or reset the user's password; the tool refuses instead. `database_exists` also comes back when `_` in the name would match an existing database. |
 | `server_not_running` | Start MySQL or MariaDB in FlyEnv first. |
 | `server_ambiguous` | MySQL and MariaDB are both running; pass `flag`. |
 | `root_login_failed` | See limitations. |
@@ -58,4 +58,5 @@ Errors come back as `{ "outcome": "failed", "error_code": "...", "message": "...
 - The tool logs in as root with FlyEnv's default root password `root`. It cannot read a root password you changed in FlyEnv.
 - It finds database servers in FlyEnv's app folder and on `PATH`, not in custom version folders from FlyEnv's settings.
 - FlyEnv reads its saved users and passwords once per session, when you first open the MySQL or MariaDB page. If that page was already open before the tool ran, the password column of the new database stays empty until you restart FlyEnv. If you then change a password or comment there before restarting, FlyEnv overwrites the saved entry and the column stays empty; enter the password once with "Update password".
+- MySQL reads `_` in a grant as any character, and FlyEnv's grant does not escape it: the user of `shop_1` would also get access to `shopa1`. The tool refuses names that would match a system or existing database. A database created later with a matching name is open to that user too, as with FlyEnv's dialog.
 - Windows only for now: the check for which server is running uses the Windows process list.

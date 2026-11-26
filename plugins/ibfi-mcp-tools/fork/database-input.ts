@@ -38,6 +38,12 @@ export const generatePassword = () =>
 const matches = (value: unknown, pattern: string): value is string =>
   typeof value === 'string' && new RegExp(pattern, 'u').test(value)
 
+// FlyEnv grants ALL ON `<database>`.* without escaping _, and MySQL reads _ there as any character.
+// shortcut: a database created later with a matching name is open to the user too; grant with an
+// escaped name (\_) in own SQL once that matters.
+export const grantCovers = (database: string, other: string) =>
+  new RegExp(`^${database.replace(/_/g, '.')}$`, 'isu').test(other)
+
 export function parseDatabaseRequest(input: any): DatabaseRequest | ToolFailure {
   const {
     database,
@@ -48,8 +54,14 @@ export function parseDatabaseRequest(input: any): DatabaseRequest | ToolFailure 
   } = input ?? {}
   if (!matches(database, DATABASE_PATTERN))
     return failed('invalid_database', `database must match ${DATABASE_PATTERN}`)
-  if (SYSTEM_DATABASES.includes(database.toLowerCase()))
-    return failed('invalid_database', `${database} is a system database`)
+  const system = SYSTEM_DATABASES.find((name) => grantCovers(database, name))
+  if (system)
+    return failed(
+      'invalid_database',
+      system === database.toLowerCase()
+        ? `${database} is a system database`
+        : `MySQL reads _ in a grant as any character, so ${database} would also grant access to the system database ${system}`
+    )
   if (!matches(user, USER_PATTERN))
     return failed(
       'invalid_user',

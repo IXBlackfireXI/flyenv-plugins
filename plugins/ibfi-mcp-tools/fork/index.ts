@@ -11,6 +11,7 @@ import { DATABASE_CREATED, type DatabaseCreated } from '../shared'
 import {
   FLAGS,
   failed,
+  grantCovers,
   parseDatabaseRequest,
   type DatabaseRequest,
   type ServerFlag
@@ -86,10 +87,13 @@ async function createDatabase(request: DatabaseRequest) {
     // FlyEnv's addDatabase silently reuses an existing database and resets an existing user's
     // password, so both are refused here before anything changes.
     const existing = await server.getDatabasesWithUsers(version)
-    if (existing.list.some((item: any) => item.name.toLowerCase() === database.toLowerCase()))
+    const covered = existing.list.find((item: any) => grantCovers(database, item.name))
+    if (covered)
       return failed(
         'database_exists',
-        `Database ${database} already exists on ${label}. Nothing was changed.`
+        covered.name.toLowerCase() === database.toLowerCase()
+          ? `Database ${database} already exists on ${label}. Nothing was changed.`
+          : `Database ${covered.name} exists on ${label}, and MySQL reads _ in a grant as any character, so the user of ${database} would get access to it too. Nothing was changed; choose another name.`
       )
     if (existing.allUsers.some((item: any) => item.User === user))
       return failed(
