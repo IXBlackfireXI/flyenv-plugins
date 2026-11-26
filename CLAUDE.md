@@ -8,6 +8,8 @@ diese Datei ist für Claude.
 
 - `plugins/<id>/`: ein Ordner pro Plugin. Ordnername = `id` = `module.typeFlag`.
 - `plugins/ibfi-hello-flyenv/`: Minimal-Plugin und Vorlage, steht nicht in der öffentlichen Registry.
+- `plugins/ibfi-mcp-tools/`: zusätzliche MCP-Tools für Agenten (API 2, ohne eigene Seite). Weitere Tools kommen
+    hier dazu, kein neues Plugin pro Tool.
 - `tools/fp.mjs`: spiegelt ein Plugin in den FlyEnv-Klon, testet, baut und veröffentlicht es. Selbsttest in
     `tools/fp.test.mjs`.
 - `registry.json`: öffentliche Registry. Nur `fp release` trägt dort ein.
@@ -36,7 +38,8 @@ Vor der Arbeit an einem Plugin im Klon lesen:
 - `docs/skills/flyenv-failure-boundaries/SKILL.md`
 
 Vorlagen im Klon: `plugins/command-shortcuts` (Werkzeug), `plugins/ntp-server` (Dienst), `plugins/ai-memory`
-(API 2 mit MCP-Tools). Für Sprachpakete, Controller und Fork-Aufruf: `plugins/ibfi-hello-flyenv`.
+(API 2 mit MCP-Tools). Für Sprachpakete, Controller und Fork-Aufruf: `plugins/ibfi-hello-flyenv`. Für MCP-Tools,
+die FlyEnvs eigene Fork-Module aufrufen: `plugins/ibfi-mcp-tools`.
 
 ## Konventionen
 
@@ -48,6 +51,10 @@ Vorlagen im Klon: `plugins/command-shortcuts` (Werkzeug), `plugins/ntp-server` (
     Renderer prüft der Fork. Der Renderer importiert keinen Fork-Code, gemeinsame Typen liegen in `shared.ts`.
 - Texte in `lang/en.ts` und `lang/de.ts` mit denselben Schlüsseln, abgesichert durch einen Test wie
     `ibfi-hello-flyenv/tests/lang.test.ts`.
+- MCP-Tool-Namen beginnen mit `flyenv_`, wie bei FlyEnvs offiziellen Plugins. FlyEnv lehnt doppelte Namen ab,
+    deshalb neue Namen und nach jedem FlyEnv-Update alle Namen gegen `<klon>/plugins/*/plugin.json` prüfen.
+    Ergebnisse: `{ outcome: 'success', data }` oder `{ outcome: 'failed', error_code, message }`. Die
+    `description` des Tools ist englisch, `descriptionI18n` en + de.
 - Code, Kommentare, Commits, README und `plugin.json` englisch, die `description` in `plugin.json` en + de.
 - `author` ist IXBlackfireXI, Lizenz BSD-3-Clause.
 - Die Git-Identität ist nur in diesem Repo gesetzt (IXBlackfireXI, GitHub-noreply-Adresse). Nicht ändern.
@@ -72,6 +79,10 @@ Der Nutzer klickt im Plugin Market, Claude baut und sagt an, was zu prüfen ist:
 
 „Neu installieren“ bei gleicher Version lädt Renderer und Fork ohne Neustart neu, Dev-Versionsnummern sind
 unnötig.
+
+MCP-Tools: Ein neues Tool aktiviert der Nutzer in FlyEnvs MCP-Einstellungen und lädt dann das Claude-Code-Fenster
+neu. Claude lädt das Tool per ToolSearch (`mcp__flyenv__<name>`) und ruft es auf. Jeden ändernden Aufruf bestätigt
+der Nutzer in FlyEnv. Testdaten, etwa Datenbanken, danach nur nach Rückfrage entfernen.
 
 ## Veröffentlichen
 
@@ -109,3 +120,12 @@ In Repo-Dateien keine lokalen Pfade, E-Mail-Adressen oder Namen außer IXBlackfi
     mit aktiver FlyEnv-Lizenz.
 - Der Default-Export des Forks muss von `Base` (`@fork/module/Base`) erben, sonst scheitert `plugin-test.ts`.
 - `fp` bricht ab, wenn der Klon `plugins/<id>` verfolgt, etwa bei einer offiziellen ID.
+- MCP-Tools brauchen `apiVersion: 2`, einen Fork-Entry und `runtime: { mode: 'dedicated', dataAccess: 'exclusive' }`
+    (`src/shared/plugin/PluginManifest.ts`). Der Worker bekommt `global.Server`, kennt aber weder Renderer-Zustand
+    noch ein in FlyEnv geändertes Root-Passwort.
+- MCP-Methoden immer mit einem Ergebnisobjekt auflösen. Ein reject kommt beim Agenten nur als
+    `plugin_request_failed` an.
+- Ein Render-Entry braucht `index`, auch ohne eigene Seite: Der Router ruft `normalizeRouteComponent(item.index)`
+    für jedes Modul auf. Ohne `aside` erscheint kein Menüeintrag.
+- Worker an Renderer: `ProcessSendSuccess(key, data, true)`, im Renderer `IPC.on(key)`. Keys mit dem Präfix
+    `IPC-Key-Sensitive-` schreibt der Renderer nicht in seine Konsole, so bleiben Passwörter dort heraus.

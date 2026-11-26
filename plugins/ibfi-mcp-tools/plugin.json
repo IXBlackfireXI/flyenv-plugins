@@ -1,0 +1,71 @@
+{
+  "apiVersion": 2,
+  "id": "ibfi-mcp-tools",
+  "name": "MCP Tools",
+  "version": "0.1.0",
+  "description": {
+    "en": "Additional tools for AI agents on FlyEnv's MCP server. First tool: create a MySQL or MariaDB database with its own user, like FlyEnv's Add database dialog.",
+    "de": "Zusätzliche Tools für KI-Agenten in FlyEnvs MCP-Server. Erstes Tool: legt eine MySQL- oder MariaDB-Datenbank mit eigenem Benutzer an, wie FlyEnvs Dialog „Datenbank hinzufügen“."
+  },
+  "author": "IXBlackfireXI",
+  "homepage": "https://github.com/IXBlackfireXI/flyenv-plugins/tree/main/plugins/ibfi-mcp-tools",
+  "module": {
+    "typeFlag": "ibfi-mcp-tools",
+    "moduleType": "ai",
+    "label": "MCP Tools",
+    "isService": false,
+    "isTray": false,
+    "platform": ["Windows"]
+  },
+  "entry": { "render": "render/Module.ts", "fork": "fork/index.ts" },
+  "runtime": { "mode": "dedicated", "dataAccess": "exclusive" },
+  "mcp": {
+    "audit": "metadata-volatile",
+    "tools": [
+      {
+        "name": "flyenv_create_database",
+        "method": "createDatabase",
+        "description": "Create a MySQL or MariaDB database with its own user, like FlyEnv's Add database dialog, on the FlyEnv server that is running. Only database is required: user defaults to the database name, a secure password is generated, charset defaults to utf8mb4. The user gets all privileges on the new database. Fails without changing anything if the database or the user already exists. Returns host, port, database, user and password.",
+        "descriptionI18n": {
+          "en": "Create a MySQL or MariaDB database with its own user, like FlyEnv's Add database dialog, on the FlyEnv server that is running. Only database is required: user defaults to the database name, a secure password is generated, charset defaults to utf8mb4. The user gets all privileges on the new database. Fails without changing anything if the database or the user already exists. Returns host, port, database, user and password.",
+          "de": "Legt auf dem laufenden FlyEnv-Server eine MySQL- oder MariaDB-Datenbank mit eigenem Benutzer an, wie FlyEnvs Dialog „Datenbank hinzufügen“. Pflicht ist nur database: Der Benutzer heißt wie die Datenbank, ein sicheres Passwort wird erzeugt, der Zeichensatz ist utf8mb4. Der Benutzer erhält alle Rechte auf die neue Datenbank. Gibt es Datenbank oder Benutzer schon, bricht das Tool ohne Änderung ab. Gibt Host, Port, Datenbank, Benutzer und Passwort zurück."
+        },
+        "inputSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "database": {
+              "type": "string",
+              "pattern": "^[a-zA-Z][a-zA-Z0-9_]{2,63}$",
+              "description": "Database name: a letter, then 2 to 63 letters, digits or underscores. System databases are refused."
+            },
+            "user": {
+              "type": "string",
+              "pattern": "^[a-zA-Z][a-zA-Z0-9_]{2,31}$",
+              "description": "Optional, defaults to database. A letter, then 2 to 31 letters, digits or underscores. Must not exist yet."
+            },
+            "password": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9!#$%()*+,./:;<=>?@\\[\\]^_{|}~-]{3,128}$",
+              "description": "Optional, generated when omitted. 3 to 128 ASCII characters without quotes, backslash, backtick, & or spaces."
+            },
+            "charset": {
+              "type": "string",
+              "enum": ["utf8", "utf8mb4", "gbk", "big5"],
+              "default": "utf8mb4",
+              "description": "Optional character set, the same choices as FlyEnv's dialog."
+            },
+            "flag": {
+              "type": "string",
+              "enum": ["mysql", "mariadb"],
+              "description": "Optional. Only needed when MySQL and MariaDB are both running."
+            }
+          },
+          "required": ["database"]
+        },
+        "readOnly": false,
+        "risky": false
+      }
+    ]
+  }
+}
